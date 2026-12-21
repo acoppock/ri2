@@ -19,7 +19,7 @@
 #' @param IPW logical, defaults to TRUE. Should inverse probability weights be calculated?
 #' @param sampling_weights a character string indicating which variable in \code{data} contains sampling weights. Sampling weights are fixed across permutations (they reflect the sampling design, not the assignment). When combined with \code{IPW = TRUE}, sampling and inverse probability weights are multiplied together.
 #' @param clusters a character string indicating which variable in \code{data} contains the cluster IDs. When supplied with \code{studentize = TRUE}, CR2 clustered standard errors are used instead of HC2.
-#' @param permutation_matrix An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}.
+#' @param permutation_matrix An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability.
 #' @param data A data.frame.
 #' @param sims the number of simulations. Defaults to 1000.
 #' @param progress_bar logical, defaults to FALSE. Should a progress bar be displayed in the console?
@@ -167,6 +167,10 @@ conduct_ri <- function(formula = NULL,
     )
   }
 
+  if (!is.null(permutation_matrix)) {
+    warn_if_unweighted(permutation_matrix, declaration)
+  }
+
   # Case 1: ATE ----
   if (!is.null(formula)) {
     ri_out <- conduct_ri_ATE(
@@ -227,6 +231,18 @@ conduct_ri <- function(formula = NULL,
     stop("You must specify either a formula, models 1 and 2, or a test function.")
   }
 
+  # Only generated exhaustive matrices have known column probabilities.
+  # User matrices encode mass by multiplicity. Simulated columns are draws.
+  if (is.null(permutation_matrix) && !inherits(declaration, "ra_custom") &&
+      randomizr::obtain_num_permutations(declaration) <= sims) {
+    mass <- randomizr::obtain_permutation_probabilities(declaration)
+    sizes <- table(ri_out$sims_df$term)
+    if (!length(mass) || any(sizes != length(mass)) ||
+        any(!is.finite(mass)) || any(mass < 0) || abs(sum(mass) - 1) > 1e-8)
+      stop("Invalid assignment probabilities for the enumerated reference set.")
+    # Each term is stored in a contiguous block in matrix column order.
+    ri_out$assignment_mass <- rep(as.numeric(mass), length(sizes))
+  }
   ri_out$p <- p
   ri_out$sharp_hypothesis <- sharp_hypothesis
 
@@ -250,6 +266,28 @@ ri_extreme <- function(est_sim, est_obs, sharp_hypothesis, p) {
   }
 }
 
+# A matrix listing each assignment once says nothing about how likely each is.
+# Repeated columns mean draws, or multiplicity standing in for probability.
+warn_if_unweighted <- function(permutation_matrix, declaration) {
+  if (inherits(declaration, "ra_custom") ||
+      ncol(permutation_matrix) != randomizr::obtain_num_permutations(declaration) ||
+      anyDuplicated(permutation_matrix, MARGIN = 2)) {
+    return(invisible())
+  }
+  mass <- randomizr::obtain_permutation_probabilities(declaration)
+  if (diff(range(mass)) > 1e-8 * max(mass)) {
+    warning(warningCondition(
+      paste0(
+        "`permutation_matrix` lists every assignment once, but this declaration ",
+        "does not make them equally likely, and each column gets equal weight. ",
+        "For exact p-values, drop `permutation_matrix` and set `sims` to at least ",
+        ncol(permutation_matrix), "."
+      ),
+      class = "ri2_unweighted_matrix"
+    ))
+  }
+}
+
 #' @export
 #' @import ggplot2
 plot.ri2 <- function(x, p = NULL, ...) {
@@ -270,7 +308,8 @@ plot.ri2 <- function(x, p = NULL, ...) {
   n_terms <- length(unique(x$sims_df$term))
   n_bins <- max(30, floor(nrow(x$sims_df) / n_terms / 20))
 
-  ggplot(x$sims_df, aes(x = est_sim, fill = extreme)) +
+  x$sims_df$ri_weight <- if (is.null(x$assignment_mass)) 1 else x$assignment_mass
+  ggplot(x$sims_df, aes(x = est_sim, fill = extreme, weight = ri_weight)) +
     geom_histogram(bins = n_bins) +
     geom_vline(
       data = summary_df,
@@ -282,6 +321,7 @@ plot.ri2 <- function(x, p = NULL, ...) {
       guide  = "none"
     ) +
     xlab("Simulated Estimates") +
+    ylab(if (is.null(x$assignment_mass)) "Count" else "Probability") +
     ggtitle("Randomization Inference") +
     facet_wrap(~ term) +
     theme_bw() +
@@ -298,13 +338,14 @@ print.ri2 <- function(x, p = NULL, ...) {
 #' @importFrom stats quantile
 summary.ri2 <- function(object, p = NULL, ...) {
   if (is.null(p)) p <- object$p
+  object$sims_df$ri_weight <- if (is.null(object$assignment_mass)) 1 else object$assignment_mass
   object$sims_df$extreme <- ri_extreme(
     object$sims_df$est_sim, object$sims_df$est_obs, object$sharp_hypothesis, p
   )
 
   return_df <- do.call(rbind, lapply(
     split(object$sims_df, object$sims_df$term),
-    function(dat) data.frame(estimate = unique(dat$est_obs), p_value = mean(dat$extreme))
+    function(dat) data.frame(estimate = unique(dat$est_obs), p_value = stats::weighted.mean(dat$extreme, dat$ri_weight))
   ))
   return_df$term <- rownames(return_df)
   rownames(return_df) <- NULL

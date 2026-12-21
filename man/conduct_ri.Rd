@@ -52,7 +52,7 @@ conduct_ri(
 
 \item{clusters}{a character string indicating which variable in \code{data} contains the cluster IDs. When supplied with \code{studentize = TRUE}, CR2 clustered standard errors are used instead of HC2.}
 
-\item{permutation_matrix}{An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}.}
+\item{permutation_matrix}{An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability.}
 
 \item{data}{A data.frame.}
 

@@ -6,4 +6,4 @@
 "_PACKAGE"
 
 ## quiets concerns of R CMD check re: the .data pronoun etc.
-globalVariables(c("est_sim", "est_obs", "coefficient", "extreme", "Estimate"))
+globalVariables(c("ri_weight", "est_sim", "est_obs", "coefficient", "extreme", "Estimate"))
