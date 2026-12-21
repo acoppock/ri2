@@ -21,7 +21,7 @@
 #' @param clusters a character string indicating which variable in \code{data} contains the cluster IDs. When supplied with \code{studentize = TRUE}, CR2 clustered standard errors are used instead of HC2.
 #' @param permutation_matrix An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability.
 #' @param data A data.frame.
-#' @param sims the number of simulations. Defaults to 1000.
+#' @param sims the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message.
 #' @param progress_bar logical, defaults to FALSE. Should a progress bar be displayed in the console?
 #' @param p Should "two-tailed", "upper", or "lower" p-values be reported? Defaults to "two-tailed". For two-tailed p-values, whether or not a simulated value is as large or larger than the observed value is determined with respect to the distance to the sharp null.
 #'
@@ -246,7 +246,34 @@ conduct_ri <- function(formula = NULL,
   ri_out$p <- p
   ri_out$sharp_hypothesis <- sharp_hypothesis
 
+  report_missing_estimates(ri_out$sims_df)
+
   ri_out
+}
+
+# Some assignments leave no estimate, as when a simple design puts every unit in
+# one arm. p-values are conditional on the estimate existing.
+report_missing_estimates <- function(sims_df) {
+  for (term in unique(sims_df$term)) {
+    missing <- is.na(sims_df$est_sim[sims_df$term == term])
+    if (any(missing) && !all(missing)) {
+      message(structure(
+        class = c("ri2_missing_estimates", "message", "condition"),
+        list(message = paste0(
+          term, ": ", sum(missing), " of ", length(missing), " assignments give no ",
+          "estimate, for example because an arm is empty. The p-value leaves them out.\n"
+        ), call = NULL)
+      ))
+    }
+  }
+}
+
+# The share of the reference distribution in the tail, among assignments whose
+# estimate exists. NA if none does.
+tail_probability <- function(extreme, weight) {
+  exists <- !is.na(extreme)
+  if (!any(exists)) return(NA_real_)
+  stats::weighted.mean(extreme[exists], weight[exists])
 }
 
 # Compute the "extreme" flag for a given p-value direction.
@@ -309,6 +336,11 @@ plot.ri2 <- function(x, p = NULL, ...) {
   n_bins <- max(30, floor(nrow(x$sims_df) / n_terms / 20))
 
   x$sims_df$ri_weight <- if (is.null(x$assignment_mass)) 1 else x$assignment_mass
+  x$sims_df <- x$sims_df[!is.na(x$sims_df$est_sim), ]
+  if (!is.null(x$assignment_mass)) {
+    x$sims_df$ri_weight <- x$sims_df$ri_weight /
+      stats::ave(x$sims_df$ri_weight, x$sims_df$term, FUN = sum)
+  }
   ggplot(x$sims_df, aes(x = est_sim, fill = extreme, weight = ri_weight)) +
     geom_histogram(bins = n_bins) +
     geom_vline(
@@ -345,7 +377,7 @@ summary.ri2 <- function(object, p = NULL, ...) {
 
   return_df <- do.call(rbind, lapply(
     split(object$sims_df, object$sims_df$term),
-    function(dat) data.frame(estimate = unique(dat$est_obs), p_value = stats::weighted.mean(dat$extreme, dat$ri_weight))
+    function(dat) data.frame(estimate = unique(dat$est_obs), p_value = tail_probability(dat$extreme, dat$ri_weight))
   ))
   return_df$term <- rownames(return_df)
   rownames(return_df) <- NULL

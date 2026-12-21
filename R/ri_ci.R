@@ -52,7 +52,7 @@ ri_ci <- function(..., alpha = 0.05, n_grid = 40) {
   }
 
   beta_hat <- unique(out_0$sims_df$est_obs)
-  perm_sd  <- stats::sd(out_0$sims_df$est_sim)
+  perm_sd  <- stats::sd(out_0$sims_df$est_sim, na.rm = TRUE)
   if (perm_sd == 0) perm_sd <- abs(beta_hat) + 1
 
   # Generate permutation matrix once and reuse across the grid
@@ -72,12 +72,15 @@ ri_ci <- function(..., alpha = 0.05, n_grid = 40) {
   p_vals <- vapply(tau_grid, function(tau) {
     # The grid's p-values are weighted below, so the warning about equal weights
     # does not apply. A matrix the user supplied has already warned once, above.
-    out_i <- suppressWarnings(
-      do.call(conduct_ri, c(
-        dots,
-        list(sharp_hypothesis = tau, permutation_matrix = pm)
-      )),
-      classes = "ri2_unweighted_matrix"
+    out_i <- suppressMessages(
+      suppressWarnings(
+        do.call(conduct_ri, c(
+          dots,
+          list(sharp_hypothesis = tau, permutation_matrix = pm)
+        )),
+        classes = "ri2_unweighted_matrix"
+      ),
+      classes = "ri2_missing_estimates"
     )
     # The grid reuses the same reference ordering as the initial exact test.
     out_i$assignment_mass <- out_0$assignment_mass

@@ -56,7 +56,7 @@ conduct_ri(
 
 \item{data}{A data.frame.}
 
-\item{sims}{the number of simulations. Defaults to 1000.}
+\item{sims}{the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message.}
 
 \item{progress_bar}{logical, defaults to FALSE. Should a progress bar be displayed in the console?}
 

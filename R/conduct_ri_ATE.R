@@ -226,6 +226,12 @@ conduct_ri_ATE <- function(formula,
       } else {
         fit_sim[[beta_ix]]
       }
+      # With an empty baseline arm the arm indicators sum to the intercept, so the
+      # regression drops one and the others are measured against that arm instead.
+      if ("(Intercept)" %in% colnames(design_matrix) &&
+          !any(Z_sim == condition_names[1])) {
+        coefs_sim <- NA_real_
+      }
       names(coefs_sim) <- coefficient_names[i - 1]
       coefs_sim
     }
