@@ -111,7 +111,10 @@ test_that("a comparison with an empty baseline arm is left out, not relabelled",
   declaration <- randomizr::declare_ra(N = 5, num_arms = 3, simple = TRUE)
   fit <- suppressMessages(conduct_ri(Y ~ Z, declaration = declaration, data = d))
   truth <- sapply(arms[-1], function(arm) {
-    # Equal probabilities, so equal weights
+    # Units in the third arm stay there. Equal probabilities, so equal weights.
+    others <- !d$Z %in% c("T1", arm)
+    stay <- apply(z, 2, function(a) all(a[others] == d$Z[others]) && all(a[!others] %in% c("T1", arm)))
+    z <- z[, stay]
     compare <- function(a) weighted_difference(d$Y, a, rep(.5, 5), arm, "T1")
     exact_p(apply(z, 2, compare), compare(d$Z), rep(1 / ncol(z), ncol(z)))
   })

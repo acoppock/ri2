@@ -56,7 +56,7 @@ conduct_ri(
 
 \item{data}{A data.frame.}
 
-\item{sims}{the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message.}
+\item{sims}{the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message. If \code{sims} is at least the number of possible assignments, all of them are used and the p-value is exact. See Details.}
 
 \item{progress_bar}{logical, defaults to FALSE. Should a progress bar be displayed in the console?}
 
@@ -69,6 +69,11 @@ This function makes it easy to conduct three kinds of randomization inference.
 1. Conduct hypothesis tests under the sharp null when the test statistic is the difference-in-means or covariate-adjusted average treatment effect estimate.
 2. Conduct "ANOVA" style hypothesis tests, where the f-statistic from two nested models is the test statistic. This procedure is especially helpful when testing interaction terms under null of constant effects.
 3. Arbitrary (scalar) test statistics
+
+
+In a trial with three or more arms, \code{formula} gives one test per comparison with the baseline condition. Each test uses only assignments that leave the units of every other arm where they are, whether the assignments are simulated or all listed. F-tests and test functions use every assignment, and so does a supplied \code{permutation_matrix}.
+
+A simulated p-value is the share of simulated estimates at least as extreme as the observed one, so it can be exactly 0 when none is. The p-value is then small, not zero. Adding one to both counts, (H + 1)/(B + 1) for H extreme estimates in B simulations, avoids a zero without an extremely large \code{sims}.
 }
 \examples{
 

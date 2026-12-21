@@ -143,7 +143,9 @@ conduct_ri_ATE <- function(formula,
   coefs_obs <- as.list(coefs_obs)
 
   # Permutation matrix setup ----
-  # For the exact test, generate once — valid for all pairwise arm comparisons.
+  # For the exact test, list the design once. With more than two arms, each
+  # comparison keeps the assignments with the same units in every other arm, which
+  # is what the conditional draws do.
   # For the simulated case, generate a fresh conditional-RA matrix per arm so
   # each arm's null distribution is drawn from the correct conditional design.
   null_distributions <- vector("list", length = length(condition_names) - 1)
@@ -160,22 +162,34 @@ conduct_ri_ATE <- function(formula,
     exact_pm <- obtain_permutation_matrix(declaration, maximum_permutations = sims)
   }
 
+  # A matrix the user supplied is used whole: its columns may be draws, few of
+  # which would match the observed assignment outside the two arms.
+  condition_exact <- !is.null(exact_pm) && !inherits(declaration, "ra_custom")
+  reference_columns <- vector("list", length(condition_names) - 1)
+
   # Loop over treatment arms vs. baseline ----
   for (i in 2:length(condition_names)) {
 
     pm_i <- if (!is.null(permutation_matrix)) {
       permutation_matrix          # user-supplied: shared across arms
     } else if (!is.null(exact_pm)) {
-      exact_pm                    # exact enumeration: same set for all arms
+      kept <- if (condition_exact) {
+        same_other_arms(exact_pm, assignment_vec, condition_names[c(1, i)])
+      } else {
+        seq_len(ncol(exact_pm))
+      }
+      if (length(kept) == 0) {
+        stop("The declaration cannot produce the observed assignment.", call. = FALSE)
+      }
+      reference_columns[[i - 1]] <- kept
+      exact_pm[, kept, drop = FALSE]
     } else {
-      replicate(                  # simulated: fresh draws for each arm
-        sims,
-        conduct_conditional_ra(
-          declaration,
-          assignment_vec = assignment_vec,
-          conditions     = condition_names[c(1, i)]
-        )
+      draw <- conditional_ra(     # simulated: fresh draws for each arm
+        declaration,
+        assignment_vec = assignment_vec,
+        conditions     = condition_names[c(1, i)]
       )
+      replicate(sims, draw())
     }
 
     ri_function <- function(Z_sim) {
@@ -257,5 +271,8 @@ conduct_ri_ATE <- function(formula,
     sims_df$term <- paste0(sims_df$term, " (studentized)")
   }
 
-  structure(list(sims_df = sims_df), class = "ri2")
+  structure(
+    list(sims_df = sims_df, reference_columns = reference_columns),
+    class = "ri2"
+  )
 }

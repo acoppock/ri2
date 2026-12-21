@@ -6,6 +6,11 @@
 #' 2. Conduct "ANOVA" style hypothesis tests, where the f-statistic from two nested models is the test statistic. This procedure is especially helpful when testing interaction terms under null of constant effects.
 #' 3. Arbitrary (scalar) test statistics
 #'
+#' @details
+#' In a trial with three or more arms, \code{formula} gives one test per comparison with the baseline condition. Each test uses only assignments that leave the units of every other arm where they are, whether the assignments are simulated or all listed. F-tests and test functions use every assignment, and so does a supplied \code{permutation_matrix}.
+#'
+#' A simulated p-value is the share of simulated estimates at least as extreme as the observed one, so it can be exactly 0 when none is. The p-value is then small, not zero. Adding one to both counts, (H + 1)/(B + 1) for H extreme estimates in B simulations, avoids a zero without an extremely large \code{sims}.
+#'
 #' @param formula an object of class formula, as in \code{\link{lm}}. Use formula when conducting significance tests of an Average Treatment Effect estimate under a sharp null hypothesis. For the difference-in-means estimate, do not include covariates. For the OLS covariate-adjusted estimate, include covariates. Transformations of the outcome variable such as \code{log(Y) ~ Z} are supported.
 #' @param model_1 an object of class formula, as in \code{\link{lm}}. Models 1 and 2 must be "nested." model_1 should be the "restricted" model and model_2 should be the "unrestricted" model.
 #' @param model_2 an object of class formula, as in \code{\link{lm}}. Models 1 and 2 must be "nested." model_1 should be the "restricted" model and model_2 should be the "unrestricted" model.
@@ -21,7 +26,7 @@
 #' @param clusters a character string indicating which variable in \code{data} contains the cluster IDs. When supplied with \code{studentize = TRUE}, CR2 clustered standard errors are used instead of HC2.
 #' @param permutation_matrix An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability.
 #' @param data A data.frame.
-#' @param sims the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message.
+#' @param sims the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message. If \code{sims} is at least the number of possible assignments, all of them are used and the p-value is exact. See Details.
 #' @param progress_bar logical, defaults to FALSE. Should a progress bar be displayed in the console?
 #' @param p Should "two-tailed", "upper", or "lower" p-values be reported? Defaults to "two-tailed". For two-tailed p-values, whether or not a simulated value is as large or larger than the observed value is determined with respect to the distance to the sharp null.
 #'
@@ -236,13 +241,20 @@ conduct_ri <- function(formula = NULL,
   if (is.null(permutation_matrix) && !inherits(declaration, "ra_custom") &&
       randomizr::obtain_num_permutations(declaration) <= sims) {
     mass <- randomizr::obtain_permutation_probabilities(declaration)
-    sizes <- table(ri_out$sims_df$term)
-    if (!length(mass) || any(sizes != length(mass)) ||
-        any(!is.finite(mass)) || any(mass < 0) || abs(sum(mass) - 1) > 1e-8)
+    if (!length(mass) || any(!is.finite(mass)) || any(mass < 0) ||
+        abs(sum(mass) - 1) > 1e-8)
       stop("Invalid assignment probabilities for the enumerated reference set.")
+    # A formula's comparisons each use part of the list; other statistics use it all.
+    columns <- ri_out$reference_columns
+    if (is.null(columns)) columns <- list(seq_along(mass))
     # Each term is stored in a contiguous block in matrix column order.
-    ri_out$assignment_mass <- rep(as.numeric(mass), length(sizes))
+    ri_out$assignment_mass <- unlist(lapply(columns, function(kept) {
+      as.numeric(mass[kept]) / sum(mass[kept])
+    }))
+    if (length(ri_out$assignment_mass) != nrow(ri_out$sims_df))
+      stop("Invalid assignment probabilities for the enumerated reference set.")
   }
+  ri_out$reference_columns <- NULL
   ri_out$p <- p
   ri_out$sharp_hypothesis <- sharp_hypothesis
   # The value two-tailed p-values are measured from. Each arm has its own null.
