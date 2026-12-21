@@ -245,6 +245,16 @@ conduct_ri <- function(formula = NULL,
   }
   ri_out$p <- p
   ri_out$sharp_hypothesis <- sharp_hypothesis
+  # The value two-tailed p-values are measured from. Each arm has its own null.
+  # An F-statistic is not an effect, so the hypothesis is not its center.
+  ri_out$null_center <- if (!is.null(formula)) {
+    terms <- unique(ri_out$sims_df$term)
+    rep(sharp_hypothesis, length.out = length(terms))[match(ri_out$sims_df$term, terms)]
+  } else if (!is.null(model_1)) {
+    0
+  } else {
+    sharp_hypothesis
+  }
 
   report_missing_estimates(ri_out$sims_df)
 
@@ -320,7 +330,7 @@ warn_if_unweighted <- function(permutation_matrix, declaration) {
 plot.ri2 <- function(x, p = NULL, ...) {
   if (is.null(p)) p <- x$p
   x$sims_df$extreme <- ri_extreme(
-    x$sims_df$est_sim, x$sims_df$est_obs, x$sharp_hypothesis, p
+    x$sims_df$est_sim, x$sims_df$est_obs, x$null_center, p
   )
 
   summary_df <- do.call(rbind, lapply(
@@ -372,7 +382,7 @@ summary.ri2 <- function(object, p = NULL, ...) {
   if (is.null(p)) p <- object$p
   object$sims_df$ri_weight <- if (is.null(object$assignment_mass)) 1 else object$assignment_mass
   object$sims_df$extreme <- ri_extreme(
-    object$sims_df$est_sim, object$sims_df$est_obs, object$sharp_hypothesis, p
+    object$sims_df$est_sim, object$sims_df$est_obs, object$null_center, p
   )
 
   return_df <- do.call(rbind, lapply(
