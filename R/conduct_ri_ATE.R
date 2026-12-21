@@ -143,9 +143,9 @@ conduct_ri_ATE <- function(formula,
   coefs_obs <- as.list(coefs_obs)
 
   # Permutation matrix setup ----
-  # For the exact test, list the design once. With more than two arms, each
-  # comparison keeps the assignments with the same units in every other arm, which
-  # is what the conditional draws do.
+  # Listed assignments, whether the design's own or a matrix the user supplied, are
+  # shared across arms. Each comparison keeps the ones with the same units in every
+  # other arm, which is what the conditional draws do.
   # For the simulated case, generate a fresh conditional-RA matrix per arm so
   # each arm's null distribution is drawn from the correct conditional design.
   null_distributions <- vector("list", length = length(condition_names) - 1)
@@ -155,34 +155,28 @@ conduct_ri_ATE <- function(formula,
   # IS the complete reference set, so it is always the right thing to use however
   # `sims` compares to its width. Without this, a custom matrix wider than `sims`
   # fell through to the conditional path, which has no method for that class.
-  exact_pm <- NULL
+  listed <- permutation_matrix
+  supplied <- !is.null(permutation_matrix) || inherits(declaration, "ra_custom")
   if (is.null(permutation_matrix) &&
       (inherits(declaration, "ra_custom") ||
        sims >= obtain_num_permutations(declaration))) {
-    exact_pm <- obtain_permutation_matrix(declaration, maximum_permutations = sims)
+    listed <- obtain_permutation_matrix(declaration, maximum_permutations = sims)
   }
 
-  # A matrix the user supplied is used whole: its columns may be draws, few of
-  # which would match the observed assignment outside the two arms.
-  condition_exact <- !is.null(exact_pm) && !inherits(declaration, "ra_custom")
   reference_columns <- vector("list", length(condition_names) - 1)
 
   # Loop over treatment arms vs. baseline ----
   for (i in 2:length(condition_names)) {
 
-    pm_i <- if (!is.null(permutation_matrix)) {
-      permutation_matrix          # user-supplied: shared across arms
-    } else if (!is.null(exact_pm)) {
-      kept <- if (condition_exact) {
-        same_other_arms(exact_pm, assignment_vec, condition_names[c(1, i)])
-      } else {
-        seq_len(ncol(exact_pm))
-      }
-      if (length(kept) == 0) {
+    pm_i <- if (!is.null(listed)) {
+      kept <- same_other_arms(listed, assignment_vec, condition_names[c(1, i)])
+      if (supplied) {
+        report_matching_columns(length(kept), ncol(listed), coefficient_names[i - 1])
+      } else if (length(kept) == 0) {
         stop("The declaration cannot produce the observed assignment.", call. = FALSE)
       }
       reference_columns[[i - 1]] <- kept
-      exact_pm[, kept, drop = FALSE]
+      listed[, kept, drop = FALSE]
     } else {
       draw <- conditional_ra(     # simulated: fresh draws for each arm
         declaration,
@@ -275,4 +269,27 @@ conduct_ri_ATE <- function(formula,
     list(sims_df = sims_df, reference_columns = reference_columns),
     class = "ri2"
   )
+}
+
+# A supplied matrix may hold few columns that match the observed assignment outside
+# the two arms, or none, and the p-value can be no finer than their number allows.
+report_matching_columns <- function(kept, supplied, term) {
+  if (kept == 0) {
+    stop(
+      term, ": no column of the permutation matrix has the same units in the other ",
+      "arms as the observed assignment, so there is nothing to compare it with.\n",
+      "Supply only `declaration`, which re-randomizes the two arms directly, or a ",
+      "matrix with more columns.",
+      call. = FALSE
+    )
+  }
+  if (kept < supplied) {
+    message(structure(
+      class = c("ri2_matching_columns", "message", "condition"),
+      list(message = paste0(
+        term, ": uses the ", kept, " of ", supplied, " columns of the permutation ",
+        "matrix that have the same units in the other arms as the observed assignment.\n"
+      ), call = NULL)
+    ))
+  }
 }

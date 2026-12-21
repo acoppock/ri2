@@ -96,3 +96,53 @@ test_that("an assignment the design cannot produce is refused", {
   expect_error(conduct_ri(Y ~ z, assignment = "z", declaration = d, data = data.frame(Y = 1:6, z)),
                "cannot produce")
 })
+
+test_that("a supplied matrix is conditioned on the other arms", {
+  dat <- data.frame(Y = c(0, 1, 2, 4, 6, 7), Z = rep(abc, each = 2))
+  d <- randomizr::declare_ra(N = 6, conditions = abc, m_each = c(2, 2, 2))
+  all <- randomizr::obtain_permutation_matrix(d)
+  upper <- function(...) {
+    fit <- suppressMessages(conduct_ri(Y ~ Z, data = dat, ...), classes = "ri2_matching_columns")
+    summary(fit, p = "upper")$upper_p_value
+  }
+  # Six ways to divide four units between two arms, one as extreme as observed
+  expect_equal(upper(declaration = d, permutation_matrix = all), c(1, 1) / 6)
+  expect_equal(upper(permutation_matrix = all), c(1, 1) / 6)
+  expect_equal(upper(declaration = randomizr::declare_ra(permutation_matrix = all)), c(1, 1) / 6)
+  expect_message(conduct_ri(Y ~ Z, declaration = d, permutation_matrix = all, data = dat),
+                 "ZB: uses the 6 of 90 columns", class = "ri2_matching_columns")
+
+  # Repeated columns count as often as they appear
+  observed <- which(paste_columns(all) == paste(dat$Z, collapse = ""))
+  expect_equal(upper(declaration = d, permutation_matrix = all[, c(seq_len(90), observed)]),
+               c(2, 2) / 7)
+
+  # F-tests use every column
+  f <- conduct_ri(model_1 = Y ~ 1, model_2 = Y ~ Z, declaration = d,
+                  permutation_matrix = all, data = dat)
+  expect_equal(nrow(f$sims_df), 90)
+})
+
+test_that("a supplied matrix with no matching column is refused", {
+  z <- rep(abc, each = 2)
+  dat <- data.frame(Y = 1:6, Z = z)
+  d <- randomizr::declare_ra(N = 6, conditions = abc, m_each = c(2, 2, 2))
+  expect_error(conduct_ri(Y ~ Z, declaration = d, permutation_matrix = cbind(rev(z)), data = dat),
+               "ZB: no column of the permutation matrix")
+})
+
+test_that("a two-arm trial uses every column, logical or not", {
+  dat <- data.frame(Y = 1:6, Z = c(1, 1, 0, 0, 0, 1))
+  d <- randomizr::declare_ra(N = 6, m = 3)
+  all <- randomizr::obtain_permutation_matrix(d)
+  for (z in list(dat$Z, dat$Z == 1)) {
+    dat$Z <- z
+    for (m in list(all, all == 1)) {
+      expect_silent(fit <- conduct_ri(Y ~ Z, declaration = d, permutation_matrix = m, data = dat))
+      expect_equal(nrow(fit$sims_df), 20)
+    }
+  }
+  dat$Z <- dat$Z == 1
+  d <- randomizr::declare_ra(N = 6, m = 3, conditions = c(FALSE, TRUE))
+  expect_equal(nrow(conduct_ri(Y ~ Z, declaration = d, data = dat)$sims_df), 20)
+})

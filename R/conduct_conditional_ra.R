@@ -130,6 +130,7 @@ chance_left_over <- function(extra, arms) {
 # outside the pair. A unit may not enter those arms any more than leave them.
 same_other_arms <- function(assignments, assignment_vec, conditions) {
   arm <- function(z) {
+    if (is.logical(z)) z[] <- as.integer(z)
     z <- as.character(z)
     z[z %in% as.character(conditions)] <- NA
     match(z, unique(as.character(assignment_vec)), nomatch = 0L, incomparables = NA)

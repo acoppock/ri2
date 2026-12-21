@@ -25,5 +25,10 @@ Authors:
   \item Alexander Coppock \email{acoppock@gmail.com}
 }
 
+Other contributors:
+\itemize{
+  \item Jake Bowers [contributor]
+}
+
 }
 \keyword{internal}

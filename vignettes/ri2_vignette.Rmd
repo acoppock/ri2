@@ -242,7 +242,7 @@ null_dims |>
             .by = approach)
 ```
 
-The naive null's inflated variance swamps the T2 signal: its p-value is too large. The correct null's narrower spread gives a p-value that reflects the actual T2 effect. `conduct_ri()` uses the conditional approach for every pairwise comparison, whether it simulates assignments or lists them all. The exception is a `permutation_matrix` you supply, which is used whole.
+The naive null's inflated variance swamps the T2 signal: its p-value is too large. The correct null's narrower spread gives a p-value that reflects the actual T2 effect. `conduct_ri()` uses the conditional approach for every pairwise comparison, whether it simulates assignments, lists them all, or takes them from a `permutation_matrix` you supply. From a supplied matrix it keeps only the columns that leave the other arms as observed. Few random draws do, so in a multi-arm trial supply the declaration instead whenever you can.
 
 The direction of the distortion, however, is not fixed. It depends on whether T3 units add or remove variance when mixed into the T2/T1 comparison. The previous example had high-variance T3 units, which widened the naive null and made it conservative. A different but equally plausible design produces the opposite: a **leveling treatment**, where T3 brings all units to a similar outcome level, eliminating baseline heterogeneity. T3 units then have very low outcome variance. When a full permutation shuffles them into the T2 or T1 group, they *anchor* the group means, narrowing the naive null distribution for the T2 comparison. The same effect that made naive conservative before now makes it anti-conservative.
 
