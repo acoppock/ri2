@@ -86,12 +86,13 @@ test_that("simple designs leave out assignments with an empty arm", {
 })
 
 test_that("simple designs with unequal probabilities or clusters", {
-  # Development builds share a version number, so ask randomizr for a known answer
-  three <- suppressWarnings(
-    randomizr::declare_ra(clusters = 1:3, prob_unit = c(.5, .1, .1), simple = TRUE)
-  )
-  fixed <- randomizr::obtain_num_permutations(three) == 8 &&
-    isTRUE(all.equal(unname(three$probabilities_matrix[, 2]), c(.5, .1, .1)))
+  # Development builds share a version number, so ask randomizr for a known
+  # answer. Without the fix it warns, which R CMD check --as-cran makes an error.
+  fixed <- tryCatch(suppressWarnings({
+    three <- randomizr::declare_ra(clusters = 1:3, prob_unit = c(.5, .1, .1), simple = TRUE)
+    randomizr::obtain_num_permutations(three) == 8 &&
+      isTRUE(all.equal(unname(three$probabilities_matrix[, 2]), c(.5, .1, .1)))
+  }), error = function(e) FALSE)
   skip_if_not(fixed, "This randomizr lists these designs wrongly")
   z <- all_assignments(7)
   expect_exact(randomizr::declare_ra(N = 7, prob_unit = p_unit, simple = TRUE),
