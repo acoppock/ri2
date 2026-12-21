@@ -52,11 +52,11 @@ conduct_ri(
 
 \item{clusters}{a character string indicating which variable in \code{data} contains the cluster IDs. When supplied with \code{studentize = TRUE}, CR2 clustered standard errors are used instead of HC2.}
 
-\item{permutation_matrix}{An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability.}
+\item{permutation_matrix}{An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability. In a trial with three or more arms, a comparison uses only the columns with the same units in the other arms as the observed assignment. Few random draws match, and it is an error if none does, so supply only \code{declaration} when \code{\link[randomizr]{declare_ra}} can describe the design.}
 
 \item{data}{A data.frame.}
 
-\item{sims}{the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message.}
+\item{sims}{the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message. If \code{sims} is at least the number of possible assignments, all of them are used and the p-value is exact. See Details.}
 
 \item{progress_bar}{logical, defaults to FALSE. Should a progress bar be displayed in the console?}
 
@@ -69,6 +69,11 @@ This function makes it easy to conduct three kinds of randomization inference.
 1. Conduct hypothesis tests under the sharp null when the test statistic is the difference-in-means or covariate-adjusted average treatment effect estimate.
 2. Conduct "ANOVA" style hypothesis tests, where the f-statistic from two nested models is the test statistic. This procedure is especially helpful when testing interaction terms under null of constant effects.
 3. Arbitrary (scalar) test statistics
+
+
+In a trial with three or more arms, \code{formula} gives one test per comparison with the baseline condition. Each test uses only assignments that leave the units of every other arm where they are, whether the assignments are simulated, all listed, or columns of a supplied \code{permutation_matrix}. F-tests and test functions use every assignment.
+
+A simulated p-value is the share of simulated estimates at least as extreme as the observed one, so it can be exactly 0 when none is. The p-value is then small, not zero. Adding one to both counts, (H + 1)/(B + 1) for H extreme estimates in B simulations, avoids a zero without an extremely large \code{sims}.
 }
 \examples{
 

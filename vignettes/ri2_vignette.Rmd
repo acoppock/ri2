@@ -116,6 +116,10 @@ summary(ri2_out)
 plot(ri2_out)
 ```
 
+# When a simulated p-value is zero
+
+With 7 villages there are only 21 possible assignments, so `conduct_ri()` lists them all and the $p$-value is exact. In larger experiments it simulates `sims` assignments, and the $p$-value is the share of simulated estimates at least as extreme as the observed one. That share can be exactly 0, which means that the $p$-value is small, not that it is zero. More simulations help. So does adding one to both counts, $(H + 1)/(B + 1)$ for $H$ extreme estimates in $B$ simulations, which does not need an extreme number of `sims`. `conduct_ri()` reports the unadjusted share.
+
 # Multi-arm trials
 
 The formula interface handles multi-arm trials directly. When the treatment variable takes more than two values, `conduct_ri` produces one result per pairwise comparison against the baseline condition (the first condition in sorted order). The null distribution for each comparison is constructed by re-randomizing only the units assigned to those two conditions while leaving the remaining arms at their observed values. Each arm therefore gets its own permutation draws, reflecting the conditional design.
@@ -238,7 +242,7 @@ null_dims |>
             .by = approach)
 ```
 
-The naive null's inflated variance swamps the T2 signal: its p-value is too large. The correct null's narrower spread gives a p-value that reflects the actual T2 effect. `conduct_ri()` always uses the conditional approach.
+The naive null's inflated variance swamps the T2 signal: its p-value is too large. The correct null's narrower spread gives a p-value that reflects the actual T2 effect. `conduct_ri()` uses the conditional approach for every pairwise comparison, whether it simulates assignments, lists them all, or takes them from a `permutation_matrix` you supply. From a supplied matrix it keeps only the columns that leave the other arms as observed. Few random draws do, so in a multi-arm trial supply the declaration instead whenever you can.
 
 The direction of the distortion, however, is not fixed. It depends on whether T3 units add or remove variance when mixed into the T2/T1 comparison. The previous example had high-variance T3 units, which widened the naive null and made it conservative. A different but equally plausible design produces the opposite: a **leveling treatment**, where T3 brings all units to a similar outcome level, eliminating baseline heterogeneity. T3 units then have very low outcome variance. When a full permutation shuffles them into the T2 or T1 group, they *anchor* the group means, narrowing the naive null distribution for the T2 comparison. The same effect that made naive conservative before now makes it anti-conservative.
 

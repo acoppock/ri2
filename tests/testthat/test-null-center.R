@@ -15,7 +15,12 @@ test_that("each arm is measured from its own null", {
       y <- Y0 + shift[z]
       mean(y[z == arm]) - mean(y[z == "A"])
     }
-    draws <- apply(Z_all, 2, effect)
+    # Units in the third arm stay there
+    others <- !three_arms$Z %in% c("A", arm)
+    stay <- apply(Z_all, 2, function(a) {
+      all(a[others] == three_arms$Z[others]) && all(a[!others] %in% c("A", arm))
+    })
+    draws <- apply(Z_all[, stay], 2, effect)
     observed <- effect(as.character(three_arms$Z))
     mean(abs(draws - shift[arm]) >= abs(observed - shift[arm]) - 1e-8)
   }
