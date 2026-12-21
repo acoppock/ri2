@@ -252,8 +252,8 @@ summary(ri2_out_vec)
 ```
 
     ##   term  estimate two_tailed_p_value
-    ## 1  ZT2 0.7569473              0.350
-    ## 2  ZT3 0.2689631              0.558
+    ## 1  ZT2 0.7569473              0.468
+    ## 2  ZT3 0.2689631              0.138
 
 ### Why conditioning on the two-arm comparison matters
 

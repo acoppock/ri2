@@ -2,6 +2,13 @@
 
 ## ri2 0.5.1
 
+- Two-tailed p-values are correct when `sharp_hypothesis` gives each arm
+  its own null. The values were recycled down the simulated estimates,
+  so every arm was measured from every null in turn: 0.611 against a
+  correct 0.267 in one three-arm example. F-tests under a nonzero
+  `sharp_hypothesis` measured the F-statistic from the hypothesized
+  effect; they now use the upper tail, as they already did under a null
+  of zero.
 - Exact p-values now weight each assignment by its probability. When
   `sims` is at least the number of possible assignments,
   [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
