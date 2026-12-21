@@ -232,6 +232,28 @@ probability weights to account for this design feature.</p>
 <p><img src="ri2_vignette_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="700"></p>
 </div>
 <div class="section level2">
+<h2 id="when-a-simulated-p-value-is-zero">When a simulated p-value is zero<a class="anchor" aria-label="anchor" href="#when-a-simulated-p-value-is-zero"></a>
+</h2>
+<p>With 7 villages there are only 21 possible assignments, so
+<code><a href="../reference/conduct_ri.html">conduct_ri()</a></code> lists them all and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-value
+is exact. In larger experiments it simulates <code>sims</code>
+assignments, and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-value
+is the share of simulated estimates at least as extreme as the observed
+one. That share can be exactly 0, which means that the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-value
+is small, not that it is zero. More simulations help. So does adding one
+to both counts,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>H</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>B</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(H + 1)/(B + 1)</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>
+extreme estimates in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+simulations, which does not need an extreme number of <code>sims</code>.
+<code><a href="../reference/conduct_ri.html">conduct_ri()</a></code> reports the unadjusted share.</p>
+</div>
+<div class="section level2">
 <h2 id="multi-arm-trials">Multi-arm trials<a class="anchor" aria-label="anchor" href="#multi-arm-trials"></a>
 </h2>
 <p>The formula interface handles multi-arm trials directly. When the
@@ -383,8 +405,13 @@ variance that has nothing to do with the T2 vs T1 comparison:</p>
 <span><span class="co">## <span style="color: #BCBCBC;">2</span> Correct: conditional permutation   0.244   0.022</span></span></code></pre>
 <p>The naive null’s inflated variance swamps the T2 signal: its p-value
 is too large. The correct null’s narrower spread gives a p-value that
-reflects the actual T2 effect. <code><a href="../reference/conduct_ri.html">conduct_ri()</a></code> always uses the
-conditional approach.</p>
+reflects the actual T2 effect. <code><a href="../reference/conduct_ri.html">conduct_ri()</a></code> uses the
+conditional approach for every pairwise comparison, whether it simulates
+assignments, lists them all, or takes them from a
+<code>permutation_matrix</code> you supply. From a supplied matrix it
+keeps only the columns that leave the other arms as observed. Few random
+draws do, so in a multi-arm trial supply the declaration instead
+whenever you can.</p>
 <p>The direction of the distortion, however, is not fixed. It depends on
 whether T3 units add or remove variance when mixed into the T2/T1
 comparison. The previous example had high-variance T3 units, which

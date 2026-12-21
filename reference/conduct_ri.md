@@ -129,7 +129,13 @@ conduct_ri(
   the design, or a list of all its assignments when they are equally
   likely. When the assignments are not equally likely, supply only
   `declaration` and set `sims` to at least the number of possible
-  assignments: each one is then weighted by its probability.
+  assignments: each one is then weighted by its probability. In a trial
+  with three or more arms, a comparison uses only the columns with the
+  same units in the other arms as the observed assignment. Few random
+  draws match, and it is an error if none does, so supply only
+  `declaration` when
+  [`declare_ra`](https://declaredesign.org/r/randomizr/reference/declare_ra.html)
+  can describe the design.
 
 - data:
 
@@ -139,7 +145,9 @@ conduct_ri(
 
   the number of simulations. Defaults to 1000. Assignments for which the
   estimate does not exist, such as those that leave an arm empty, are
-  left out of the p-value, with a message.
+  left out of the p-value, with a message. If `sims` is at least the
+  number of possible assignments, all of them are used and the p-value
+  is exact. See Details.
 
 - progress_bar:
 
@@ -161,6 +169,18 @@ treatment effect estimate. 2. Conduct "ANOVA" style hypothesis tests,
 where the f-statistic from two nested models is the test statistic. This
 procedure is especially helpful when testing interaction terms under
 null of constant effects. 3. Arbitrary (scalar) test statistics
+
+In a trial with three or more arms, `formula` gives one test per
+comparison with the baseline condition. Each test uses only assignments
+that leave the units of every other arm where they are, whether the
+assignments are simulated, all listed, or columns of a supplied
+`permutation_matrix`. F-tests and test functions use every assignment.
+
+A simulated p-value is the share of simulated estimates at least as
+extreme as the observed one, so it can be exactly 0 when none is. The
+p-value is then small, not zero. Adding one to both counts, (H +
+1)/(B + 1) for H extreme estimates in B simulations, avoids a zero
+without an extremely large `sims`.
 
 ## Examples
 

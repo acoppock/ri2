@@ -183,6 +183,20 @@ plot(ri2_out)
 
 ![](ri2_vignette_files/figure-html/unnamed-chunk-3-1.png)
 
+## When a simulated p-value is zero
+
+With 7 villages there are only 21 possible assignments, so
+[`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
+lists them all and the $`p`$-value is exact. In larger experiments it
+simulates `sims` assignments, and the $`p`$-value is the share of
+simulated estimates at least as extreme as the observed one. That share
+can be exactly 0, which means that the $`p`$-value is small, not that it
+is zero. More simulations help. So does adding one to both counts,
+$`(H + 1)/(B + 1)`$ for $`H`$ extreme estimates in $`B`$ simulations,
+which does not need an extreme number of `sims`.
+[`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
+reports the unadjusted share.
+
 ## Multi-arm trials
 
 The formula interface handles multi-arm trials directly. When the
@@ -372,7 +386,11 @@ The naive null’s inflated variance swamps the T2 signal: its p-value is
 too large. The correct null’s narrower spread gives a p-value that
 reflects the actual T2 effect.
 [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
-always uses the conditional approach.
+uses the conditional approach for every pairwise comparison, whether it
+simulates assignments, lists them all, or takes them from a
+`permutation_matrix` you supply. From a supplied matrix it keeps only
+the columns that leave the other arms as observed. Few random draws do,
+so in a multi-arm trial supply the declaration instead whenever you can.
 
 The direction of the distortion, however, is not fixed. It depends on
 whether T3 units add or remove variance when mixed into the T2/T1

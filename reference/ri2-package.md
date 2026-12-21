@@ -19,3 +19,7 @@ Useful links:
 Authors:
 
 - Alexander Coppock <acoppock@gmail.com>
+
+Other contributors:
+
+- Jake Bowers \[contributor\]
