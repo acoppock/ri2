@@ -52,13 +52,16 @@ ri_ci <- function(..., alpha = 0.05, n_grid = 40) {
   }
 
   beta_hat <- unique(out_0$sims_df$est_obs)
-  perm_sd  <- stats::sd(out_0$sims_df$est_sim)
+  perm_sd  <- stats::sd(out_0$sims_df$est_sim, na.rm = TRUE)
   if (perm_sd == 0) perm_sd <- abs(beta_hat) + 1
 
   # Generate permutation matrix once and reuse across the grid
   declaration <- dots[["declaration"]]
   sims_val    <- if (!is.null(dots[["sims"]])) dots[["sims"]] else 1000L
-  pm <- randomizr::obtain_permutation_matrix(declaration, maximum_permutations = sims_val)
+  pm <- dots$permutation_matrix
+  dots$permutation_matrix <- NULL
+  if (is.null(pm))
+    pm <- randomizr::obtain_permutation_matrix(declaration, maximum_permutations = sims_val)
 
   tau_grid <- seq(
     beta_hat - 5 * perm_sd,
@@ -67,10 +70,20 @@ ri_ci <- function(..., alpha = 0.05, n_grid = 40) {
   )
 
   p_vals <- vapply(tau_grid, function(tau) {
-    out_i <- do.call(conduct_ri, c(
-      dots,
-      list(sharp_hypothesis = tau, permutation_matrix = pm)
-    ))
+    # The grid's p-values are weighted below, so the warning about equal weights
+    # does not apply. A matrix the user supplied has already warned once, above.
+    out_i <- suppressMessages(
+      suppressWarnings(
+        do.call(conduct_ri, c(
+          dots,
+          list(sharp_hypothesis = tau, permutation_matrix = pm)
+        )),
+        classes = "ri2_unweighted_matrix"
+      ),
+      classes = "ri2_missing_estimates"
+    )
+    # The grid reuses the same reference ordering as the initial exact test.
+    out_i$assignment_mass <- out_0$assignment_mass
     tidy(out_i)$p.value[1]
   }, numeric(1))
 

@@ -352,3 +352,72 @@ test_that("histogram bins do not scale with the number of arms", {
   expect_equal(bins_drawn(3), two_arm)
   expect_equal(bins_drawn(4), two_arm)
 })
+
+test_that("exact inference weights assignments, simulated draws retain equal mass", {
+  d <- data.frame(Y = c(1, 1, 0, 0, 0, 0), Z = c(1, 1, 0, 0, 0, 0))
+  decl <- randomizr::declare_ra(N = 6, prob = 2.01 / 6)
+  fit <- conduct_ri(Y ~ Z, declaration = decl, data = d)
+  expect_equal(summary(fit)[[3]], .99 / 15)
+  stat <- function(data) with(data, mean(Y[Z == 1]) - mean(Y[Z == 0]))
+  alt <- conduct_ri(test_function = stat, IPW = FALSE, declaration = decl, data = d)
+  expect_equal(summary(alt, p = "upper")[[3]], .99 / 15)
+  fixed <- randomizr::declare_ra(N = 6, m = 2)
+  expect_equal(summary(conduct_ri(Y ~ Z, declaration = fixed, data = d))[[3]], 1 / 15)
+  sim <- conduct_ri(Y ~ Z, declaration = decl, data = d, sims = 10)
+  expect_null(sim$assignment_mass)
+})
+
+test_that("exact p-values are weighted in simple and blocked designs", {
+  y <- c(1, 1, 0, 0, 0, 0)
+  d <- data.frame(Y = y, Z = c(1, 1, 0, 0, 0, 0))
+  total <- function(data) sum(data$Y * data$Z)
+  # Only assignments treating both units with Y = 1 reach the observed total
+  simple <- randomizr::declare_ra(N = 6, prob = .2, simple = TRUE)
+  fit <- conduct_ri(test_function = total, declaration = simple, data = d)
+  expect_equal(tidy(fit)$p.value, .2^2)
+  # Blocks of 3 at .4 treat one unit with probability .8 and two with .2
+  blocked <- randomizr::declare_ra(blocks = rep(1:2, each = 3), prob = .4)
+  one_each <- data.frame(Y = c(1, 0, 0, 1, 0, 0), Z = c(1, 0, 0, 1, 0, 0))
+  fit <- conduct_ri(test_function = total, declaration = blocked, data = one_each)
+  expect_equal(tidy(fit)$p.value, .4^2)
+})
+
+test_that("a matrix listing unequally likely assignments once draws a warning", {
+  d <- data.frame(Y = c(1, 1, 0, 0, 0, 0), Z = c(1, 1, 0, 0, 0, 0))
+  unequal <- randomizr::declare_ra(N = 6, prob = 2.01 / 6)
+  listed <- randomizr::obtain_permutation_matrix(unequal)
+  run <- function(declaration, pm) {
+    conduct_ri(Y ~ Z, declaration = declaration, permutation_matrix = pm, data = d)
+  }
+  expect_warning(run(unequal, listed), "equally likely")
+  set.seed(343)
+  expect_silent(run(unequal, replicate(ncol(listed), randomizr::conduct_ra(unequal))))
+  equal <- randomizr::declare_ra(N = 6, m = 2)
+  expect_silent(run(equal, randomizr::obtain_permutation_matrix(equal)))
+})
+
+test_that("ri_ci() weights its grid by assignment probability", {
+  declaration <- randomizr::declare_ra(N = 6, prob = 2.01 / 6)
+  d <- data.frame(Y = c(9, 7, 1, 2, 4, 3), Z = c(1, 1, 0, 0, 0, 0))
+  expect_silent(ci <- ri_ci(Y ~ Z, declaration = declaration, data = d, alpha = .15, n_grid = 60))
+
+  # The same interval from p-values computed without conduct_ri()
+  perms <- randomizr::obtain_permutation_matrix(declaration)
+  probs <- ifelse(colSums(perms) == 2, .99 / 15, .01 / 20)
+  effect <- function(y, z) mean(y[z == 1]) - mean(y[z == 0])
+  estimate <- effect(d$Y, d$Z)
+  null_sd <- sd(apply(perms, 2, function(z) effect(d$Y, z)))
+  grid <- seq(estimate - 5 * null_sd, estimate + 5 * null_sd, length.out = 60)
+  p_values <- vapply(grid, function(tau) {
+    sims <- apply(perms, 2, function(z) effect(d$Y + tau * (z - d$Z), z))
+    sum(probs[abs(sims - tau) >= abs(estimate - tau) - 1e-8])
+  }, numeric(1))
+  expect_equal(c(ci$ci_lower, ci$ci_upper), range(grid[p_values >= .15]))
+})
+
+test_that("ri_ci() takes a permutation matrix", {
+  declaration <- randomizr::declare_ra(N = 6, m = 3)
+  d <- data.frame(Y = 1:6, Z = c(1, 1, 0, 0, 0, 1))
+  run <- function(...) ri_ci(Y ~ Z, declaration = declaration, data = d, n_grid = 10, ...)
+  expect_equal(run(permutation_matrix = randomizr::obtain_permutation_matrix(declaration)), run())
+})
