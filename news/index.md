@@ -2,6 +2,35 @@
 
 ## ri2 0.5.1
 
+- Exact p-values now weight each assignment by its probability. When
+  `sims` is at least the number of possible assignments,
+  [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
+  enumerates them all, and it averaged them equally even when the design
+  does not make them equally likely, as when the number of units times
+  `prob` is not a whole number, or under simple random assignment with
+  `prob` other than 0.5. The error went in both directions: 0.029
+  against a correct 0.066 for complete assignment of 6 units with
+  `prob = 2.01/6`, and 0.25 against 0.04 for simple assignment with
+  `prob = 0.2`. [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), and
+  [`ri_ci()`](https://alexandercoppock.com/ri2/reference/ri_ci.md) all
+  use the weights. Designs whose assignments are equally likely, and
+  p-values from simulated draws, are unchanged.
+- p-values are no longer `NA` when some assignments give no estimate, as
+  when simple random assignment puts every unit in one arm. Those
+  assignments are left out, the p-value is computed from the rest, and
+  [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
+  says how many there were. In multi-arm trials, an assignment with an
+  empty baseline arm is now one of them: the regression had silently
+  compared the remaining arms with each other instead.
+- [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
+  warns when `permutation_matrix` lists every assignment of a
+  declaration once and those assignments are not equally likely, since
+  the columns of a supplied matrix get equal weight.
+- [`ri_ci()`](https://alexandercoppock.com/ri2/reference/ri_ci.md)
+  accepts a `permutation_matrix`. It had stopped because the argument
+  was matched twice.
 - Fixed
   [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
   stopping with “subscript out of bounds” when the assignment column is

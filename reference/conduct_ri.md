@@ -125,6 +125,11 @@ conduct_ri(
 
   An optional matrix of random assignments, typically created by
   [`obtain_permutation_matrix`](https://declaredesign.org/r/randomizr/reference/obtain_permutation_matrix.html).
+  Every column gets equal weight, so the columns should be draws from
+  the design, or a list of all its assignments when they are equally
+  likely. When the assignments are not equally likely, supply only
+  `declaration` and set `sims` to at least the number of possible
+  assignments: each one is then weighted by its probability.
 
 - data:
 
@@ -132,7 +137,9 @@ conduct_ri(
 
 - sims:
 
-  the number of simulations. Defaults to 1000.
+  the number of simulations. Defaults to 1000. Assignments for which the
+  estimate does not exist, such as those that leave an arm empty, are
+  left out of the p-value, with a message.
 
 - progress_bar:
 

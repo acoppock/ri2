@@ -122,7 +122,7 @@
 
 
 <dt id="arg-permutation-matrix">permutation_matrix<a class="anchor" aria-label="anchor" href="#arg-permutation-matrix"></a></dt>
-<dd><p>An optional matrix of random assignments, typically created by <code><a href="https://declaredesign.org/r/randomizr/reference/obtain_permutation_matrix.html" class="external-link">obtain_permutation_matrix</a></code>.</p></dd>
+<dd><p>An optional matrix of random assignments, typically created by <code><a href="https://declaredesign.org/r/randomizr/reference/obtain_permutation_matrix.html" class="external-link">obtain_permutation_matrix</a></code>. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only <code>declaration</code> and set <code>sims</code> to at least the number of possible assignments: each one is then weighted by its probability.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -130,7 +130,7 @@
 
 
 <dt id="arg-sims">sims<a class="anchor" aria-label="anchor" href="#arg-sims"></a></dt>
-<dd><p>the number of simulations. Defaults to 1000.</p></dd>
+<dd><p>the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message.</p></dd>
 
 
 <dt id="arg-progress-bar">progress_bar<a class="anchor" aria-label="anchor" href="#arg-progress-bar"></a></dt>
