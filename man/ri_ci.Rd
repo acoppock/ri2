@@ -7,7 +7,7 @@
 ri_ci(..., alpha = 0.05, n_grid = 40)
 }
 \arguments{
-\item{...}{Arguments passed to \code{\link{conduct_ri}}.}
+\item{...}{Arguments passed to \code{\link{conduct_ri}}, including \code{sims}, which defaults to 999 here too.}
 
 \item{alpha}{Significance level. Defaults to 0.05.}
 
