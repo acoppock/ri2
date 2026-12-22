@@ -12,7 +12,7 @@
 #' multi-arm designs, call \code{ri_ci} separately for each pairwise comparison
 #' by setting \code{condition1} and \code{condition2} in the formula.
 #'
-#' @param ... Arguments passed to \code{\link{conduct_ri}}.
+#' @param ... Arguments passed to \code{\link{conduct_ri}}, including \code{sims}, which defaults to 999 here too.
 #' @param alpha Significance level. Defaults to 0.05.
 #' @param n_grid Number of candidate sharp hypotheses to evaluate. Defaults to
 #'   40. Increase for a finer grid and more precise bounds.
@@ -57,7 +57,7 @@ ri_ci <- function(..., alpha = 0.05, n_grid = 40) {
 
   # Generate permutation matrix once and reuse across the grid
   declaration <- dots[["declaration"]]
-  sims_val    <- if (!is.null(dots[["sims"]])) dots[["sims"]] else 1000L
+  sims_val    <- if (!is.null(dots[["sims"]])) dots[["sims"]] else 999L
   pm <- dots$permutation_matrix
   dots$permutation_matrix <- NULL
   if (is.null(pm))

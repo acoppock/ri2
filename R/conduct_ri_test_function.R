@@ -7,7 +7,7 @@ conduct_ri_test_function <- function(test_function,
                                      sampling_weights = NULL,
                                      permutation_matrix = NULL,
                                      data,
-                                     sims = 1000,
+                                     sims = 999,
                                      progress_bar = FALSE) {
   # ri2 cannot weight an arbitrary scalar statistic on the user's behalf, and
   # this argument was previously accepted and silently ignored. Weighting is the

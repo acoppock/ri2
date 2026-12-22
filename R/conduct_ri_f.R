@@ -11,7 +11,7 @@ conduct_ri_f <- function(model_1,
                          sampling_weights = NULL,
                          permutation_matrix = NULL,
                          data = data,
-                         sims = 1000,
+                         sims = 999,
                          progress_bar = FALSE) {
 
   model_1 <- as.formula(model_1)

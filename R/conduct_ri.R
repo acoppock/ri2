@@ -9,7 +9,11 @@
 #' @details
 #' In a trial with three or more arms, \code{formula} gives one test per comparison with the baseline condition. Each test uses only assignments that leave the units of every other arm where they are, whether the assignments are simulated, all listed, or columns of a supplied \code{permutation_matrix}. F-tests and test functions use every assignment.
 #'
-#' A simulated p-value is the share of simulated estimates at least as extreme as the observed one, so it can be exactly 0 when none is. The p-value is then small, not zero. Adding one to both counts, (H + 1)/(B + 1) for H extreme estimates in B simulations, avoids a zero without an extremely large \code{sims}.
+#' A simulated p-value is the share of simulated estimates at least as extreme as the observed one. It estimates the exact p-value, the one that all possible assignments would give.
+#'
+#' The default is 999 simulations rather than 1,000 because the observed assignment is itself a draw from the design. Under the sharp null, the observed estimate is equally likely to fall anywhere in the ranking of all 1,000. Rejecting when the p-value is at most 0.05 then happens at most 50 times in 1,000, which is 5\%. With 1,000 simulations it can happen 51 times in 1,001, slightly more than 5\%. The same holds at 0.10, 0.01, and 0.001. If you change \code{sims}, choose one less than a round number, such as 4999 or 9999. More simulations make the p-value more precise.
+#'
+#' A simulated p-value can be exactly 0, when no simulated estimate is as extreme as the observed one. The p-value is then small, not zero. Counting the observed assignment as one of the draws gives (H + 1)/(B + 1) for H extreme estimates in B simulations. That is the p-value of an exact rank test: it is never 0, and the test is valid for any number of simulations. \code{conduct_ri()} reports H/B.
 #'
 #' @param formula an object of class formula, as in \code{\link{lm}}. Use formula when conducting significance tests of an Average Treatment Effect estimate under a sharp null hypothesis. For the difference-in-means estimate, do not include covariates. For the OLS covariate-adjusted estimate, include covariates. Transformations of the outcome variable such as \code{log(Y) ~ Z} are supported.
 #' @param model_1 an object of class formula, as in \code{\link{lm}}. Models 1 and 2 must be "nested." model_1 should be the "restricted" model and model_2 should be the "unrestricted" model.
@@ -26,7 +30,7 @@
 #' @param clusters a character string indicating which variable in \code{data} contains the cluster IDs. When supplied with \code{studentize = TRUE}, CR2 clustered standard errors are used instead of HC2.
 #' @param permutation_matrix An optional matrix of random assignments, typically created by \code{\link[randomizr]{obtain_permutation_matrix}}. Every column gets equal weight, so the columns should be draws from the design, or a list of all its assignments when they are equally likely. When the assignments are not equally likely, supply only \code{declaration} and set \code{sims} to at least the number of possible assignments: each one is then weighted by its probability. In a trial with three or more arms, a comparison uses only the columns with the same units in the other arms as the observed assignment. Few random draws match, and it is an error if none does, so supply only \code{declaration} when \code{\link[randomizr]{declare_ra}} can describe the design.
 #' @param data A data.frame.
-#' @param sims the number of simulations. Defaults to 1000. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message. If \code{sims} is at least the number of possible assignments, all of them are used and the p-value is exact. See Details.
+#' @param sims the number of simulations. Defaults to 999, which together with the observed assignment makes 1,000: see Details for why that matters. Assignments for which the estimate does not exist, such as those that leave an arm empty, are left out of the p-value, with a message. If \code{sims} is at least the number of possible assignments, all of them are used and the p-value is exact. See Details.
 #' @param progress_bar logical, defaults to FALSE. Should a progress bar be displayed in the console?
 #' @param p Should "two-tailed", "upper", or "lower" p-values be reported? Defaults to "two-tailed". For two-tailed p-values, whether or not a simulated value is as large or larger than the observed value is determined with respect to the distance to the sharp null.
 #'
@@ -142,7 +146,7 @@ conduct_ri <- function(formula = NULL,
                        clusters = NULL,
                        permutation_matrix = NULL,
                        data,
-                       sims = 1000,
+                       sims = 999,
                        progress_bar = FALSE,
                        p = "two-tailed") {
 

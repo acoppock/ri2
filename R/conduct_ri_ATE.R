@@ -12,7 +12,7 @@ conduct_ri_ATE <- function(formula,
                            clusters = NULL,
                            permutation_matrix = NULL,
                            data,
-                           sims = 1000,
+                           sims = 999,
                            progress_bar = FALSE) {
 
   formula <- as.formula(formula)
