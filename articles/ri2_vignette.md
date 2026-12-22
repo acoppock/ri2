@@ -183,19 +183,30 @@ plot(ri2_out)
 
 ![](ri2_vignette_files/figure-html/unnamed-chunk-3-1.png)
 
-## When a simulated p-value is zero
+## Simulated p-values
 
 With 7 villages there are only 21 possible assignments, so
 [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
 lists them all and the $`p`$-value is exact. In larger experiments it
 simulates `sims` assignments, and the $`p`$-value is the share of
-simulated estimates at least as extreme as the observed one. That share
-can be exactly 0, which means that the $`p`$-value is small, not that it
-is zero. More simulations help. So does adding one to both counts,
-$`(H + 1)/(B + 1)`$ for $`H`$ extreme estimates in $`B`$ simulations,
-which does not need an extreme number of `sims`.
+simulated estimates at least as extreme as the observed one.
+
+The default is 999 simulations rather than 1,000 because the observed
+assignment is itself a draw from the design, which makes 1,000 in all.
+Under the sharp null, the observed estimate is equally likely to fall
+anywhere in the ranking of those 1,000, so rejecting when
+$`p \leq 0.05`$ happens at most 50 times in 1,000. With 1,000
+simulations it can happen 51 times in 1,001, slightly more than 5%. If
+you want more simulations, choose one less than a round number, such as
+9,999.
+
+The share can be exactly 0, which means that the $`p`$-value is small,
+not that it is zero. Counting the observed assignment as one of the
+draws gives $`(H + 1)/(B + 1)`$ for $`H`$ extreme estimates in $`B`$
+simulations. That is the $`p`$-value of an exact rank test: it is never
+0, and the test is valid for any number of simulations.
 [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
-reports the unadjusted share.
+reports $`H/B`$.
 
 ## Multi-arm trials
 
@@ -543,7 +554,7 @@ summary(ri2_out)
 ```
 
     ##          term estimate two_tailed_p_value
-    ## 1 F-statistic 1.703975              0.171
+    ## 1 F-statistic 1.703975          0.1711712
 
 ``` r
 
@@ -591,7 +602,7 @@ ate_hat <-
 ate_hat
 ```
 
-    ## [1] 0.2486798
+    ## [1] 0.1016537
 
 ``` r
 
@@ -614,8 +625,8 @@ plot(ri2_out)
 summary(ri2_out)
 ```
 
-    ##          term estimate two_tailed_p_value
-    ## 1 F-statistic 1.701251              0.282
+    ##          term  estimate two_tailed_p_value
+    ## 1 F-statistic 0.3341694          0.5695696
 
 ``` r
 
@@ -629,8 +640,8 @@ anova(lm(Y ~ Z + X, data = dat),
     ## Model 1: Y ~ Z + X
     ## Model 2: Y ~ Z + X + Z * X
     ##   Res.Df    RSS Df Sum of Sq      F Pr(>F)
-    ## 1     97 102.37                           
-    ## 2     96 100.59  1    1.7825 1.7013 0.1952
+    ## 1     97 94.810                           
+    ## 2     96 94.481  1   0.32888 0.3342 0.5646
 
 ## Arbitrary test statistics
 
@@ -669,7 +680,7 @@ test_fun <- function(data) {
 test_fun(dat)
 ```
 
-    ## [1] 0.2284293
+    ## [1] 0.1120153
 
 ``` r
 
@@ -694,7 +705,7 @@ summary(ri2_out)
 ```
 
     ##                    term  estimate two_tailed_p_value
-    ## 1 Custom Test Statistic 0.2284293                  0
+    ## 1 Custom Test Statistic 0.1120153        0.001001001
 
 ### Balance Test
 
@@ -727,7 +738,7 @@ balance_fun <- function(data) {
 balance_fun(dat)
 ```
 
-    ## [1] 3.11156
+    ## [1] 0.07112679
 
 ``` r
 
@@ -750,8 +761,8 @@ plot(ri2_out)
 summary(ri2_out)
 ```
 
-    ##                    term estimate two_tailed_p_value
-    ## 1 Custom Test Statistic  3.11156              0.055
+    ##                    term   estimate two_tailed_p_value
+    ## 1 Custom Test Statistic 0.07112679           0.976977
 
 ``` r
 
@@ -759,16 +770,16 @@ summary(ri2_out)
 lm_robust(Z ~ X1 + X2 + X3, data = dat)
 ```
 
-    ##                 Estimate Std. Error     t value     Pr(>|t|)    CI Lower
-    ## (Intercept)  0.626507883 0.11688584  5.35999832 5.717938e-07  0.39449133
-    ## X1           0.060203097 0.04787220  1.25757958 2.115944e-01 -0.03482246
-    ## X2          -0.265953770 0.09767134 -2.72294595 7.686149e-03 -0.45982984
-    ## X3           0.001054774 0.02998723  0.03517413 9.720139e-01 -0.05846940
-    ##                CI Upper DF
-    ## (Intercept)  0.85852443 96
-    ## X1           0.15522866 96
-    ## X2          -0.07207770 96
-    ## X3           0.06057895 96
+    ##                 Estimate Std. Error    t value     Pr(>|t|)    CI Lower
+    ## (Intercept)  0.492847440 0.11211074  4.3960769 2.847015e-05  0.27030938
+    ## X1           0.022894985 0.06058485  0.3778995 7.063395e-01 -0.09736499
+    ## X2          -0.026395144 0.10464841 -0.2522269 8.014049e-01 -0.23412059
+    ## X3           0.007652653 0.03569205  0.2144078 8.306838e-01 -0.06319550
+    ##               CI Upper DF
+    ## (Intercept) 0.71538550 96
+    ## X1          0.14315496 96
+    ## X2          0.18133030 96
+    ## X3          0.07850081 96
 
 ### Sharp hypotheses that vary across units
 
@@ -833,7 +844,7 @@ summary(ri2_out)
 ```
 
     ##   term  estimate two_tailed_p_value
-    ## 1    Z 0.2503895              0.101
+    ## 1    Z 0.2503895          0.1011011
 
 The same approach extends to multi-arm trials: supply one column per
 arm, in sorted condition order.
@@ -911,7 +922,7 @@ summary(ri2_out)
 ```
 
     ##                    term  estimate two_tailed_p_value
-    ## 1 Custom Test Statistic 0.8060049              0.035
+    ## 1 Custom Test Statistic 0.8060049         0.03503504
 
 Any test statistic works here, not just the interaction: swap in a
 marginal effect, a difference of differences, or anything else you can

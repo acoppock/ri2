@@ -29,8 +29,18 @@
   stops when a multi-arm declaration cannot produce the observed
   assignment, instead of computing a p-value from a design that was not
   used.
-- The documentation notes that a simulated p-value can be exactly zero,
-  and what (H + 1)/(B + 1) does about it.
+- `sims` now defaults to 999 instead of 1000, in
+  [`conduct_ri()`](https://alexandercoppock.com/ri2/reference/conduct_ri.md)
+  and [`ri_ci()`](https://alexandercoppock.com/ri2/reference/ri_ci.md).
+  The observed assignment is itself a draw from the design, so 999
+  simulations make 1,000 draws in all, and a test that rejects when p is
+  at most 0.05 does so at most 5% of the time under the sharp null. With
+  1,000 simulations the rate could reach 51/1001. Simulated p-values
+  that relied on the default move by at most 0.001. A design with
+  exactly 1,000 possible assignments is now simulated unless `sims` is
+  at least 1000. The help page and vignette explain the choice, that a
+  simulated p-value can be exactly zero, and what (H + 1)/(B + 1) does
+  about it.
 - Two-tailed p-values are correct when `sharp_hypothesis` gives each arm
   its own null. The values were recycled down the simulated estimates,
   so every arm was measured from every null in turn. F-tests under a

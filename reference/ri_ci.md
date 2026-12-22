@@ -15,7 +15,8 @@ ri_ci(..., alpha = 0.05, n_grid = 40)
 - ...:
 
   Arguments passed to
-  [`conduct_ri`](https://alexandercoppock.com/ri2/reference/conduct_ri.md).
+  [`conduct_ri`](https://alexandercoppock.com/ri2/reference/conduct_ri.md),
+  including `sims`, which defaults to 999 here too.
 
 - alpha:
 

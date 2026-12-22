@@ -22,7 +22,7 @@ conduct_ri(
   clusters = NULL,
   permutation_matrix = NULL,
   data,
-  sims = 1000,
+  sims = 999,
   progress_bar = FALSE,
   p = "two-tailed"
 )
@@ -143,11 +143,12 @@ conduct_ri(
 
 - sims:
 
-  the number of simulations. Defaults to 1000. Assignments for which the
-  estimate does not exist, such as those that leave an arm empty, are
-  left out of the p-value, with a message. If `sims` is at least the
-  number of possible assignments, all of them are used and the p-value
-  is exact. See Details.
+  the number of simulations. Defaults to 999, which together with the
+  observed assignment makes 1,000: see Details for why that matters.
+  Assignments for which the estimate does not exist, such as those that
+  leave an arm empty, are left out of the p-value, with a message. If
+  `sims` is at least the number of possible assignments, all of them are
+  used and the p-value is exact. See Details.
 
 - progress_bar:
 
@@ -177,10 +178,25 @@ assignments are simulated, all listed, or columns of a supplied
 `permutation_matrix`. F-tests and test functions use every assignment.
 
 A simulated p-value is the share of simulated estimates at least as
-extreme as the observed one, so it can be exactly 0 when none is. The
-p-value is then small, not zero. Adding one to both counts, (H +
-1)/(B + 1) for H extreme estimates in B simulations, avoids a zero
-without an extremely large `sims`.
+extreme as the observed one. It estimates the exact p-value, the one
+that all possible assignments would give.
+
+The default is 999 simulations rather than 1,000 because the observed
+assignment is itself a draw from the design. Under the sharp null, the
+observed estimate is equally likely to fall anywhere in the ranking of
+all 1,000. Rejecting when the p-value is at most 0.05 then happens at
+most 50 times in 1,000, which is 5%. With 1,000 simulations it can
+happen 51 times in 1,001, slightly more than 5%. The same holds at 0.10,
+0.01, and 0.001. If you change `sims`, choose one less than a round
+number, such as 4999 or 9999. More simulations make the p-value more
+precise.
+
+A simulated p-value can be exactly 0, when no simulated estimate is as
+extreme as the observed one. The p-value is then small, not zero.
+Counting the observed assignment as one of the draws gives (H +
+1)/(B + 1) for H extreme estimates in B simulations. That is the p-value
+of an exact rank test: it is never 0, and the test is valid for any
+number of simulations. `conduct_ri()` reports H/B.
 
 ## Examples
 
